@@ -13,7 +13,7 @@ This project is a standard Spring Boot application built with Gradle. It expects
 - **Gradle wrapper**: included in the repository (`gradlew` / `gradlew.bat`, Gradle `9.1.0`), so no separate Gradle install is required.
 - **Maven repositories**: `build.gradle` resolves dependencies from `mavenCentral()` and `https://repo.spring.io/snapshot` (for Spring AI `2.1.1`).
 - **OpenAI API key**: provided via the `OPENAI_API_KEY` environment variable.
-- **ChromaDB** (needed for vector/RAG endpoints): running locally or reachable over HTTP at `http://localhost:8000` with the `WineReviews` collection already created (`initialize-schema=false`).
+- **ChromaDB** (needed for vector/RAG endpoints): running locally or reachable over HTTP at `http://localhost:8000` (`initialize-schema=true` creates the `WineReviews` collection on startup if missing).
 
 ## Build
 
@@ -67,11 +67,10 @@ curl http://localhost:8080/actuator/health
 
 Exposed Actuator paths: `/actuator/health`, `/actuator/info`, `/actuator/metrics`, and `/actuator/prometheus`.
 
-You can also explore the API via springdoc OpenAPI Swagger UI:
+You can also explore the API via springdoc OpenAPI:
 
-```text
-http://localhost:8080/swagger-ui.html
-```
+- **Swagger UI**: `http://localhost:8080/swagger-ui.html` (redirects to `http://localhost:8080/swagger-ui/index.html`)
+- **OpenAPI JSON**: `http://localhost:8080/v3/api-docs`
 
 ## Notes
 

@@ -66,7 +66,7 @@ The chat endpoints use Spring AI advisors to add cross-cutting behavior:
 
 ### Vector store and documents
 
-`VectorStore` is auto-configured for ChromaDB via `application.properties` (`host`, `port`, `collection-name`, `database-name`, `tenant-name`, `initialize-schema=false`). `ChromaDbController` returns retrieved `Document` objects directly (`topK(3)`), while RAG and tool-calling controllers feed retrieved context into the chat prompt. `OrchestratorController` and `ChatMcpController` inject `VectorStore` in their constructors but do not use it.
+`VectorStore` is auto-configured for ChromaDB via `application.properties` (`host`, `port`, `collection-name`, `database-name`, `tenant-name`, `initialize-schema=true`). `ChromaDbController` returns retrieved `Document` objects directly (`topK(3)`), while RAG and tool-calling controllers feed retrieved context into the chat prompt. `OrchestratorController` and `ChatMcpController` inject `VectorStore` in their constructors but do not use it.
 
 ### Moderation
 

@@ -44,7 +44,7 @@ Read only what you need; do not duplicate full docs elsewhere:
 - One controller per pattern under `src/main/java/spring/ai/example/spring_ai_demo/controller/`. Most controllers are package-private; `ChromaDbController`, `EmbeddingController`, and `OrchestratorController` are `public`.
 - Isolated in-memory chat history: every chat controller constructs its own `MessageWindowChatMemory.builder().maxMessages(5).build()` and attaches `MessageChatMemoryAdvisor`. Conversation memory is not shared across controllers and does not persist across restarts.
 - Per-request RAG advisor: `ChatRagController`, `ChatAdvisorController`, `ChatWithGuardrailController`, and `ChatWithModerationController` attach `QuestionAnswerAdvisor.builder(vectorStore).build()` per request.
-- ChromaDB schema: `spring.ai.vectorstore.chroma.initialize-schema=false` — the `WineReviews` collection is expected to exist externally.
+- ChromaDB schema: `spring.ai.vectorstore.chroma.initialize-schema=true` — creates the `WineReviews` collection automatically on startup if missing.
 - Hardcoded model/endpoint values outside properties:
   - OpenAI moderation model `"omni-moderation-latest"` in `ChatWithGuardrailController` and `ChatWithModerationController`.
   - CoAP URI `"coap://localhost/example"` in `coap/CoapClientConfig.java`.

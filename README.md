@@ -31,7 +31,8 @@ Each REST controller under `/ai/*` focuses on one pattern so you can inspect and
 
 5. Verify:
    - Health: `http://localhost:8080/actuator/health`
-   - Swagger UI: `http://localhost:8080/swagger-ui.html`
+   - Swagger UI: `http://localhost:8080/swagger-ui.html` (redirects to `http://localhost:8080/swagger-ui/index.html`)
+   - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
 ## Endpoints at a glance
 

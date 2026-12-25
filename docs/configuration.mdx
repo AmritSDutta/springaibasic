@@ -21,7 +21,7 @@ Application configuration lives in `src/main/resources/application.properties`. 
 | `logging.level.org.springframework.ai.chat.client.advisor` | `DEBUG` | Logs advisor execution details. |
 | `spring.ai.vectorstore.chroma.client.host` | `http://localhost` | ChromaDB base URL. |
 | `spring.ai.vectorstore.chroma.client.port` | `8000` | ChromaDB HTTP port. |
-| `spring.ai.vectorstore.chroma.initialize-schema` | `false` | Expects collection to exist externally. |
+| `spring.ai.vectorstore.chroma.initialize-schema` | `true` | Creates the collection on startup if missing. |
 | `spring.ai.vectorstore.chroma.collection-name` | `WineReviews` | Target Chroma collection name. |
 | `spring.ai.vectorstore.chroma.database-name` | `default_database` | Target Chroma database name. |
 | `spring.ai.vectorstore.chroma.tenant-name` | `default_tenant` | Target Chroma tenant name. |

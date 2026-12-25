@@ -1,0 +1,72 @@
+---
+title: Installation
+description: Prerequisites and steps to build and run the Spring AI Basic demo locally.
+---
+
+# Installation
+
+This project is a standard Spring Boot application built with Gradle. It expects a running OpenAI-compatible API key and, for the vector-store demos, a reachable ChromaDB instance.
+
+## Prerequisites
+
+- **Java**: a JDK compatible with the Gradle toolchain configured in `build.gradle` (the project is set to Java 25).
+- **Gradle wrapper**: included in the repository (`gradlew` / `gradlew.bat`), so no separate Gradle install is required.
+- **OpenAI API key**: provided via the `OPENAI_API_KEY` environment variable.
+- **ChromaDB** (optional but needed for vector/RAG endpoints): running locally or reachable over HTTP. The default configuration points to `http://localhost:8000`.
+
+## Build
+
+From the repository root:
+
+```bash
+./gradlew build
+```
+
+On Windows:
+
+```powershell
+.\gradlew.bat build
+```
+
+## Run
+
+Start the application with the Gradle wrapper:
+
+```bash
+./gradlew bootRun
+```
+
+Make sure `OPENAI_API_KEY` is set in your environment before starting. For example:
+
+```bash
+export OPENAI_API_KEY=your-key-here
+./gradlew bootRun
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:OPENAI_API_KEY="your-key-here"
+.\gradlew.bat bootRun
+```
+
+The app starts as a Spring Boot web application (default port `8080` unless overridden).
+
+## Verify
+
+Once running, you can check the health endpoint exposed by Actuator:
+
+```bash
+curl http://localhost:8080/actuator/health
+```
+
+You can also explore the API via springdoc OpenAPI UI (when enabled by the dependency) at the standard Swagger UI path:
+
+```text
+http://localhost:8080/swagger-ui.html
+```
+
+## Notes
+
+- Vector-store endpoints (`/ai/chroma`, `/ai/chroma/meta`, `/ai/rag`, `/ai/wine_explore`, `/ai/advisor`, guardrail/moderation flows that use advisors) require a configured Chroma collection.
+- The MCP-related endpoint in `ChatMcpController` is present as a demo scaffold; its MCP tool callback wiring is commented out in the source.

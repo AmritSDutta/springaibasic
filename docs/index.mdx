@@ -1,0 +1,61 @@
+---
+title: Overview
+description: A small Spring Boot demo showing common Spring AI patterns like chat, RAG, vector search, and moderation.
+---
+
+# Spring AI Basic
+
+Spring AI Basic is a minimal Spring Boot application that demonstrates how to wire Spring AI into a REST API. It exposes a set of endpoints for chat, embeddings, vector-store lookups, retrieval-augmented generation (RAG), tool calling, guardrails, and a simple multi-step orchestration flow.
+
+The project is intentionally compact: each controller focuses on one pattern so you can read the code and see how the pieces fit together.
+
+## What this demo covers
+
+- **Simple chat** with conversation memory backed by a message window.
+- **Embeddings** generation through the configured OpenAI embedding model.
+- **Vector search** against a Chroma vector store, including metadata-filtered queries.
+- **RAG** using a question-answer advisor over the vector store.
+- **Tool calling** that lets the model query the vector store during a chat.
+- **Guardrails and moderation** to block unsafe or disallowed content.
+- **Prompt chaining** via a small orchestrator that runs a sequence of prompts.
+
+## Tech stack
+
+- Java (configured via the Gradle toolchain in `build.gradle`)
+- Spring Boot with Spring Web and Actuator
+- Spring AI (OpenAI model starter, Chroma vector store, PDF document reader, vector-store advisors)
+- ChromaDB as the external vector database
+- springdoc OpenAPI for API exploration
+
+## Project layout
+
+<Tree>
+  <Tree.Folder name="src/main/java/spring/ai/example/spring_ai_demo" defaultOpen>
+    <Tree.File name="SpringAiDemoApplication.java" highlight />
+    <Tree.Folder name="controller" defaultOpen>
+      <Tree.File name="SimpleChatController.java" />
+      <Tree.File name="ChatController.java" />
+      <Tree.File name="ChatRagController.java" />
+      <Tree.File name="ChromaDbController.java" />
+      <Tree.File name="EmbeddingController.java" />
+      <Tree.File name="ChatAdvisorController.java" />
+      <Tree.File name="ChatWithGuardrailController.java" />
+      <Tree.File name="ChatWithModerationController.java" />
+      <Tree.File name="OrchestratorController.java" />
+      <Tree.File name="ChatMcpController.java" />
+    </Tree.Folder>
+    <Tree.Folder name="coap">
+      <Tree.File name="CoapClientConfig.java" />
+    </Tree.Folder>
+  </Tree.Folder>
+  <Tree.Folder name="src/main/resources" defaultOpen>
+    <Tree.File name="application.properties" highlight />
+  </Tree.Folder>
+</Tree>
+
+## Where to go next
+
+- [Installation](/installation) to build and run the app locally.
+- [Configuration](/configuration) for the environment variables and Spring AI settings.
+- [Endpoints](/endpoints) for the available HTTP routes and what they demonstrate.
+- [Architecture](/architecture) for a high-level view of how requests flow through the demo.

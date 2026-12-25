@@ -1,0 +1,90 @@
+---
+title: Architecture
+description: How the Spring AI Basic demo is structured and how requests flow through chat, advisors, tools, and vector search.
+---
+
+# Architecture
+
+The demo is a single Spring Boot application. Controllers expose HTTP endpoints, and Spring AI components (chat client, advisors, vector store, embedding/moderation models) are injected where needed.
+
+## High-level flow
+
+```mermaid
+flowchart TD
+  Client["HTTP client"] --> Web["Spring Web MVC controllers"]
+  Web --> Chat["ChatClient"]
+  Web --> VS["VectorStore (Chroma)"]
+  Web --> Emb["EmbeddingModel"]
+  Web --> Mod["OpenAiModerationModel"]
+  Chat --> OpenAI["OpenAI chat model"]
+  Emb --> OpenAI
+  Mod --> OpenAI
+  VS --> Chroma["ChromaDB"]
+```
+
+## Chat request path
+
+Most endpoints follow the same pattern: accept a prompt (and often a `conversationId`), build a `ChatClient` prompt, attach advisors/tools as needed, then call the model.
+
+```mermaid
+flowchart TD
+  Req["GET /ai/* request"] --> Ctl["Controller"]
+  Ctl --> Prompt["ChatClient.prompt()"]
+  Prompt --> Adv["Advisors (memory / RAG / safeguard)"]
+  Adv --> Model["Chat model call"]
+  Model --> Resp["String or structured response"]
+```
+
+## Main components
+
+### Application entry point
+
+`SpringAiDemoApplication` is the standard Spring Boot entry point. Component scanning picks up the REST controllers and the CoAP configuration class.
+
+### Controllers
+
+Each controller demonstrates one pattern:
+
+- `SimpleChatController` - basic chat with conversation memory.
+- `ChatRagController` - RAG via `QuestionAnswerAdvisor`.
+- `ChromaDbController` - direct vector similarity search and metadata-filtered search.
+- `EmbeddingController` - embedding generation.
+- `ChatController` - tool calling (`WineTool`) backed by vector search, returning structured output.
+- `ChatAdvisorController` - custom advisor prompt template plus a safeguard advisor.
+- `ChatWithGuardrailController` / `ChatWithModerationController` - moderation checks around user input and model output.
+- `OrchestratorController` - sequential prompt chaining through `RecurrenceWorkflow`.
+- `ChatMcpController` - scaffold for an MCP tool-callback chat flow (tool provider wiring is commented out).
+
+### Advisors and memory
+
+The chat endpoints use Spring AI advisors to add cross-cutting behavior:
+
+- `MessageChatMemoryAdvisor` with `MessageWindowChatMemory` keeps a small per-conversation window.
+- `QuestionAnswerAdvisor` retrieves relevant context from the vector store for RAG.
+- `SafeGuardAdvisor` blocks prompts containing configured sensitive words.
+
+### Vector store and documents
+
+`VectorStore` is injected into controllers that need semantic search. The Chroma-backed store is configured via `application.properties` (host, port, collection/tenant/database). Some endpoints return retrieved `Document` objects directly; others feed retrieved context into the chat prompt.
+
+### Moderation
+
+The moderation controllers call `OpenAiModerationModel` with `omni-moderation-latest` (as configured in code) to classify text. One endpoint returns a plain safety message on violation; the other maps violations to HTTP `403`.
+
+### Orchestrator flow
+
+The orchestrator runs a fixed sequence of prompts, feeding each step's output into the next.
+
+```mermaid
+flowchart TD
+  Input["User message"] --> S1["Step 1: extract wine details"]
+  S1 --> S2["Step 2: enrich with origin details"]
+  S2 --> S3["Step 3: summarize"]
+  S3 --> Out["Final response"]
+```
+
+## External dependencies
+
+- **OpenAI API**: used for chat, embeddings, and moderation (model names/keys configured in properties).
+- **ChromaDB**: used for vector storage and similarity search.
+- **CoAP endpoint**: `CoapClientConfig` defines a `CoapClient` bean pointing to `coap://localhost/example`; it is present as configuration but not wired into the HTTP demo controllers.

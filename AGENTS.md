@@ -4,20 +4,20 @@ Guidance for AI coding agents working in `spring-ai-demo` (`springaibasic`).
 Keep detailed user-facing docs in `docs/` — link there rather than duplicating tables or guides here.
 
 ## Rules
-- **Git Restrictions:** Never run `git commit`, `git push`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -f`, or any state-mutating/discarding command. Only `git status` (and read-only `git diff`/`git log` when needed) is permitted; staging, committing, and pushing are for the human engineer.
-- **No Subagents:** Never spawn subagents (`invoke_subagent`, `manage_subagents`); execute all research, edits, and verification in the primary context.
-- **Token Efficiency & Edits:** Stay concise, direct, and technical—no preamble, pleasantries, or repeated instructions. Make surgical edits without re-emitting unchanged code.
-- **Docs Sync:** Keep code changes and docs (`docs/`, `README.md`, `AGENTS.md`) in sync.
+- Git Restrictions: Never run `git commit`, `git push`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -f`, or any state-mutating/discarding command. Only `git status` (and read-only `git diff`/`git log` when needed) is permitted; staging, committing, and pushing are for the human engineer.
+- No Subagents: Never spawn subagents (`invoke_subagent`, `manage_subagents`); execute all research, edits, and verification in the primary context.
+- Token Efficiency & Edits: Use tokens minimally , stay concise, direct, and technical—no preamble, pleasantries, or repeated instructions. Make surgical edits without re-emitting unchanged code.
+- Docs Sync: Keep code changes and docs (`docs/`, `README.md`, `AGENTS.md`) in sync.
 
 ## Snapshot
 
-- **Project**: `spring-ai-demo` (`spring.ai.example:0.0.2-SNAPSHOT`), single-module Gradle build
-- **Stack**: Java `27` (toolchain), Gradle wrapper `9.1.0`, Spring Boot `4.2.1`, Spring AI BOM `2.1.1` (uses `https://repo.spring.io/snapshot`)
-- **Base package**: `spring.ai.example.spring_ai_demo`
-- **Entry point**: `src/main/java/spring/ai/example/spring_ai_demo/SpringAiDemoApplication.java`
-- **Config**: `src/main/resources/application.properties`
-- **Tests**: `src/test/java/spring/ai/example/spring_ai_demo/SpringAiDemoApplicationTests.java` (single `contextLoads()` test)
-- **Docs**: `docs/` (`docs7` site configured by `docs/docs.json`)
+- Project: `spring-ai-demo` (`spring.ai.example:0.0.2-SNAPSHOT`), single-module Gradle build
+- Stack: Java `27` (toolchain), Gradle wrapper `9.1.0`, Spring Boot `4.2.1`, Spring AI BOM `2.1.1` (uses `https://repo.spring.io/snapshot`)
+- Base package: `spring.ai.example.spring_ai_demo`
+- Entry point: `src/main/java/spring/ai/example/spring_ai_demo/SpringAiDemoApplication.java`
+- Config: `src/main/resources/application.properties`
+- Tests: `src/test/java/spring/ai/example/spring_ai_demo/SpringAiDemoApplicationTests.java` (single `contextLoads()` test)
+- Docs: `docs/` (`docs7` site configured by `docs/docs.json`)
 
 ## Commands
 
@@ -41,11 +41,11 @@ Read only what you need; do not duplicate full docs elsewhere:
 
 ## Architecture & Conventions
 
-- **One controller per pattern** under `src/main/java/spring/ai/example/spring_ai_demo/controller/`. Most controllers are package-private; `ChromaDbController`, `EmbeddingController`, and `OrchestratorController` are `public`.
-- **Isolated in-memory chat history**: every chat controller constructs its own `MessageWindowChatMemory.builder().maxMessages(5).build()` and attaches `MessageChatMemoryAdvisor`. Conversation memory is **not** shared across controllers and does not persist across restarts.
-- **Per-request RAG advisor**: `ChatRagController`, `ChatAdvisorController`, `ChatWithGuardrailController`, and `ChatWithModerationController` attach `QuestionAnswerAdvisor.builder(vectorStore).build()` per request.
-- **ChromaDB schema**: `spring.ai.vectorstore.chroma.initialize-schema=false` — the `WineReviews` collection is expected to exist externally.
-- **Hardcoded model/endpoint values outside properties**:
+- One controller per pattern under `src/main/java/spring/ai/example/spring_ai_demo/controller/`. Most controllers are package-private; `ChromaDbController`, `EmbeddingController`, and `OrchestratorController` are `public`.
+- Isolated in-memory chat history: every chat controller constructs its own `MessageWindowChatMemory.builder().maxMessages(5).build()` and attaches `MessageChatMemoryAdvisor`. Conversation memory is not shared across controllers and does not persist across restarts.
+- Per-request RAG advisor: `ChatRagController`, `ChatAdvisorController`, `ChatWithGuardrailController`, and `ChatWithModerationController` attach `QuestionAnswerAdvisor.builder(vectorStore).build()` per request.
+- ChromaDB schema: `spring.ai.vectorstore.chroma.initialize-schema=false` — the `WineReviews` collection is expected to exist externally.
+- Hardcoded model/endpoint values outside properties:
   - OpenAI moderation model `"omni-moderation-latest"` in `ChatWithGuardrailController` and `ChatWithModerationController`.
   - CoAP URI `"coap://localhost/example"` in `coap/CoapClientConfig.java`.
 

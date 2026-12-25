@@ -3,6 +3,12 @@
 Guidance for AI coding agents working in `spring-ai-demo` (`springaibasic`).
 Keep detailed user-facing docs in `docs/` — link there rather than duplicating tables or guides here.
 
+## Rules
+- **Git Restrictions:** Never run `git commit`, `git push`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -f`, or any state-mutating/discarding command. Only `git status` (and read-only `git diff`/`git log` when needed) is permitted; staging, committing, and pushing are for the human engineer.
+- **No Subagents:** Never spawn subagents (`invoke_subagent`, `manage_subagents`); execute all research, edits, and verification in the primary context.
+- **Token Efficiency & Edits:** Stay concise, direct, and technical—no preamble, pleasantries, or repeated instructions. Make surgical edits without re-emitting unchanged code.
+- **Docs Sync:** Keep code changes and docs (`docs/`, `README.md`, `AGENTS.md`) in sync.
+
 ## Snapshot
 
 - **Project**: `spring-ai-demo` (`spring.ai.example:0.0.2-SNAPSHOT`), single-module Gradle build

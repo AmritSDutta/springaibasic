@@ -55,7 +55,7 @@ Run the test suite with:
 ./gradlew test
 ```
 
-`SpringAiDemoApplicationTests` runs `@SpringBootTest` (`contextLoads()`), which initializes the full application context and requires `OPENAI_API_KEY` (or a Spring property override) to resolve `${OPENAI_API_KEY}`.
+`SpringAiDemoApplicationTests` runs `@SpringBootTest` (`contextLoads()`) with `ChromaVectorStore` mocked via `@MockitoBean` and `spring.ai.openai.api-key=test-key`, so the test suite passes without a running ChromaDB instance or `OPENAI_API_KEY`.
 
 ## Verify
 
@@ -75,5 +75,6 @@ http://localhost:8080/swagger-ui.html
 
 ## Notes
 
+- **Spring AI 2.x artifact rename**: Use `org.springframework.ai:spring-ai-vector-store-advisor` instead of the legacy 1.x artifact `spring-ai-advisors-vector-store` (removed from `spring-ai-bom` in 2.0+). `spring-ai-bom:2.1.1` GA is published on Maven Central.
 - Vector-store endpoints (`/ai/chroma`, `/ai/chroma/meta`, `/ai/rag`, `/ai/wine_explore`, `/ai/advisor`, `/ai/guardrail`, `/ai/moderation`) query the configured Chroma collection.
 - The MCP endpoint (`/ai/mcp/wine_explore`) in `ChatMcpController` is a scaffold; its MCP `ToolCallbackProvider` wiring and `spring.ai.mcp.client.*` properties are commented out.

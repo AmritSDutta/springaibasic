@@ -26,7 +26,7 @@ Run from repo root (use `.\gradlew.bat` on Windows PowerShell, `./gradlew` on Un
 - Build: `./gradlew build`
 - Compile without tests: `./gradlew classes testClasses`
 - Run app: `./gradlew bootRun` (requires `OPENAI_API_KEY` env var; ChromaDB at `http://localhost:8000` for vector/RAG routes)
-- Run tests: `./gradlew test` (note: `@SpringBootTest` loads full context, so `OPENAI_API_KEY` must resolve unless overridden)
+- Run tests: `./gradlew test` (`SpringAiDemoApplicationTests` mocks `ChromaVectorStore` via `@MockitoBean` and sets `spring.ai.openai.api-key=test-key`, so no live ChromaDB or API key is required)
 - Preview docs: `npx docs7 dev docs --port 3333` (Node.js 20.19+)
 
 ## Source of Truth (`docs/`)

@@ -94,4 +94,4 @@ flowchart TD
 - **MCP scaffold**: `ChatMcpController` and commented `spring.ai.mcp.client.*` properties target `http://localhost:8001` via streamable HTTP, but `ToolCallbackProvider` wiring is commented out.
 - **CoAP bean**: `CoapClientConfig` defines a `CoapClient` bean targeting `coap://localhost/example`; it is not injected by any controller.
 - **PDF reader dependency**: `spring-ai-pdf-document-reader` is present in `build.gradle`, with no PDF ingestion code in `src/main` yet.
-- **Test baseline**: `SpringAiDemoApplicationTests` contains a single `@SpringBootTest` `contextLoads()` check.
+- **Test baseline**: `SpringAiDemoApplicationTests` contains a single `@SpringBootTest` `contextLoads()` check that mocks `ChromaVectorStore` with `@MockitoBean` and uses a dummy `spring.ai.openai.api-key=test-key`.

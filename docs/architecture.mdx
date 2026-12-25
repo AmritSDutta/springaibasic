@@ -59,32 +59,39 @@ Each controller demonstrates one pattern:
 
 The chat endpoints use Spring AI advisors to add cross-cutting behavior:
 
-- `MessageChatMemoryAdvisor` with `MessageWindowChatMemory` keeps a small per-conversation window.
-- `QuestionAnswerAdvisor` retrieves relevant context from the vector store for RAG.
-- `SafeGuardAdvisor` blocks prompts containing configured sensitive words.
+- `MessageChatMemoryAdvisor` with `MessageWindowChatMemory` (`maxMessages(5)`) keeps a small per-conversation window. Each chat controller constructs its **own** in-memory `ChatMemory` instance inside its constructor, so histories are isolated per endpoint and lost on restart.
+- `QuestionAnswerAdvisor` is attached per request in `/ai/rag`, `/ai/advisor`, `/ai/guardrail`, and `/ai/moderation` to retrieve context from ChromaDB.
+- `SafeGuardAdvisor` blocks prompts containing configured sensitive words (`/ai/advisor` and `/ai/chain`).
+- `SimpleLoggerAdvisor` logs prompts and responses in `ChatMcpController`.
 
 ### Vector store and documents
 
-`VectorStore` is injected into controllers that need semantic search. The Chroma-backed store is configured via `application.properties` (host, port, collection/tenant/database). Some endpoints return retrieved `Document` objects directly; others feed retrieved context into the chat prompt.
+`VectorStore` is auto-configured for ChromaDB via `application.properties` (`host`, `port`, `collection-name`, `database-name`, `tenant-name`, `initialize-schema=false`). `ChromaDbController` returns retrieved `Document` objects directly (`topK(3)`), while RAG and tool-calling controllers feed retrieved context into the chat prompt. `OrchestratorController` and `ChatMcpController` inject `VectorStore` in their constructors but do not use it.
 
 ### Moderation
 
-The moderation controllers call `OpenAiModerationModel` with `omni-moderation-latest` (as configured in code) to classify text. One endpoint returns a plain safety message on violation; the other maps violations to HTTP `403`.
+The moderation controllers call `OpenAiModerationModel` with `omni-moderation-latest` (hardcoded in Java) both before and after the LLM call:
+
+- `ChatWithGuardrailController` (`/ai/guardrail`) returns `"Content violates safety policy"` with HTTP `200`, uses `findAny().orElse(false)`, and does not catch exceptions.
+- `ChatWithModerationController` (`/ai/moderation`) returns HTTP `403` on violations, uses `anyMatch(...)`, and fails closed by returning `true` when moderation throws.
 
 ### Orchestrator flow
 
-The orchestrator runs a fixed sequence of prompts, feeding each step's output into the next.
+`OrchestratorController` executes `RecurrenceWorkflow.chain(...)` synchronously with three sequential prompts, passing each step's output as input to the next. No `QuestionAnswerAdvisor` is attached even though Step 1 mentions "advisors", and `conversationId` is not passed to `ChatMemory.CONVERSATION_ID`.
 
 ```mermaid
 flowchart TD
   Input["User message"] --> S1["Step 1: extract wine details"]
   S1 --> S2["Step 2: enrich with origin details"]
-  S2 --> S3["Step 3: summarize"]
+  S2 --> S3["Step 3: summarize (max 250 words)"]
   S3 --> Out["Final response"]
 ```
 
-## External dependencies
+## External dependencies and unused scaffolds
 
-- **OpenAI API**: used for chat, embeddings, and moderation (model names/keys configured in properties).
-- **ChromaDB**: used for vector storage and similarity search.
-- **CoAP endpoint**: `CoapClientConfig` defines a `CoapClient` bean pointing to `coap://localhost/example`; it is present as configuration but not wired into the HTTP demo controllers.
+- **OpenAI API**: used for chat (`gpt-6-luna`), embeddings (`text-embedding-3-small`), and moderation (`omni-moderation-latest`).
+- **ChromaDB**: external vector store at `http://localhost:8000` (`WineReviews` collection).
+- **MCP scaffold**: `ChatMcpController` and commented `spring.ai.mcp.client.*` properties target `http://localhost:8001` via streamable HTTP, but `ToolCallbackProvider` wiring is commented out.
+- **CoAP bean**: `CoapClientConfig` defines a `CoapClient` bean targeting `coap://localhost/example`; it is not injected by any controller.
+- **PDF reader dependency**: `spring-ai-pdf-document-reader` is present in `build.gradle`, with no PDF ingestion code in `src/main` yet.
+- **Test baseline**: `SpringAiDemoApplicationTests` contains a single `@SpringBootTest` `contextLoads()` check.

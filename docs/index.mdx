@@ -21,36 +21,49 @@ The project is intentionally compact: each controller focuses on one pattern so 
 
 ## Tech stack
 
-- Java (configured via the Gradle toolchain in `build.gradle`)
-- Spring Boot with Spring Web and Actuator
-- Spring AI (OpenAI model starter, Chroma vector store, PDF document reader, vector-store advisors)
-- ChromaDB as the external vector database
-- springdoc OpenAPI for API exploration
+- **Java**: `27` (configured via Gradle toolchain in `build.gradle`)
+- **Gradle wrapper**: `9.1.0`
+- **Spring Boot**: `4.2.1` (Spring Web, Actuator)
+- **Spring AI**: `2.1.1` (OpenAI model starter, Chroma vector store, vector-store advisors, PDF document reader)
+- **ChromaDB**: external vector database (`http://localhost:8000`, collection `WineReviews`)
+- **springdoc OpenAPI**: `2.8.9` (`springdoc-openapi-starter-webmvc-ui`)
+- **Eclipse Californium**: `3.14.0` (`californium-core`, CoAP client bean only)
+
+Note: `spring-ai-pdf-document-reader` is declared in `build.gradle`, though no PDF ingestion controller or service is currently implemented in `src/main`.
 
 ## Project layout
 
 <Tree>
-  <Tree.Folder name="src/main/java/spring/ai/example/spring_ai_demo" defaultOpen>
-    <Tree.File name="SpringAiDemoApplication.java" highlight />
-    <Tree.Folder name="controller" defaultOpen>
-      <Tree.File name="SimpleChatController.java" />
-      <Tree.File name="ChatController.java" />
-      <Tree.File name="ChatRagController.java" />
-      <Tree.File name="ChromaDbController.java" />
-      <Tree.File name="EmbeddingController.java" />
-      <Tree.File name="ChatAdvisorController.java" />
-      <Tree.File name="ChatWithGuardrailController.java" />
-      <Tree.File name="ChatWithModerationController.java" />
-      <Tree.File name="OrchestratorController.java" />
-      <Tree.File name="ChatMcpController.java" />
+  <Tree.Folder name="src" defaultOpen>
+    <Tree.Folder name="main" defaultOpen>
+      <Tree.Folder name="java/spring/ai/example/spring_ai_demo" defaultOpen>
+        <Tree.File name="SpringAiDemoApplication.java" highlight />
+        <Tree.Folder name="controller" defaultOpen>
+          <Tree.File name="SimpleChatController.java" />
+          <Tree.File name="ChatController.java" />
+          <Tree.File name="ChatRagController.java" />
+          <Tree.File name="ChromaDbController.java" />
+          <Tree.File name="EmbeddingController.java" />
+          <Tree.File name="ChatAdvisorController.java" />
+          <Tree.File name="ChatWithGuardrailController.java" />
+          <Tree.File name="ChatWithModerationController.java" />
+          <Tree.File name="OrchestratorController.java" />
+          <Tree.File name="ChatMcpController.java" />
+        </Tree.Folder>
+        <Tree.Folder name="coap">
+          <Tree.File name="CoapClientConfig.java" />
+        </Tree.Folder>
+      </Tree.Folder>
+      <Tree.Folder name="resources" defaultOpen>
+        <Tree.File name="application.properties" highlight />
+      </Tree.Folder>
     </Tree.Folder>
-    <Tree.Folder name="coap">
-      <Tree.File name="CoapClientConfig.java" />
+    <Tree.Folder name="test/java/spring/ai/example/spring_ai_demo">
+      <Tree.File name="SpringAiDemoApplicationTests.java" />
     </Tree.Folder>
   </Tree.Folder>
-  <Tree.Folder name="src/main/resources" defaultOpen>
-    <Tree.File name="application.properties" highlight />
-  </Tree.Folder>
+  <Tree.File name="build.gradle" />
+  <Tree.File name="settings.gradle" />
 </Tree>
 
 ## Where to go next

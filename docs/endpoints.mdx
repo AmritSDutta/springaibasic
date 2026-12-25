@@ -5,7 +5,23 @@ description: HTTP endpoints exposed by the demo and the Spring AI pattern each o
 
 # Endpoints
 
-The application exposes REST endpoints under `/ai/*`. Each controller focuses on a single Spring AI usage pattern. The examples below assume the app is running on `http://localhost:8080`.
+The application exposes 11 HTTP `GET` endpoints across 10 controllers under `/ai/*`. Each controller focuses on a single Spring AI usage pattern. Examples assume the app is running on `http://localhost:8080`.
+
+## Quick reference
+
+| Method & Path | Controller | ChromaDB | Return type | Pattern |
+|---------------|------------|----------|-------------|---------|
+| `GET /ai/chat` | `SimpleChatController` | No | `String` | Chat with 5-message memory |
+| `GET /ai/wine_explore` | `ChatController` | Yes | `WineDetails` (JSON) | Tool calling + structured output |
+| `GET /ai/rag` | `ChatRagController` | Yes | `String` | RAG via `QuestionAnswerAdvisor` |
+| `GET /ai/advisor` | `ChatAdvisorController` | Yes | `String` | Custom RAG template + `SafeGuardAdvisor` |
+| `GET /ai/chroma` | `ChromaDbController` | Yes | `List<Document>` (JSON) | Direct similarity search (`topK=3`) |
+| `GET /ai/chroma/meta` | `ChromaDbController` | Yes | `List<Document>` (JSON) | Metadata-filtered search (`title == ...`) |
+| `GET /ai/embedding` | `EmbeddingController` | No | `Map` (JSON) | OpenAI embeddings |
+| `GET /ai/guardrail` | `ChatWithGuardrailController` | Yes | `String` | Pre/post moderation (HTTP `200`) |
+| `GET /ai/moderation` | `ChatWithModerationController` | Yes | `ResponseEntity<String>` | Pre/post moderation (`200`/`403`/`500`) |
+| `GET /ai/chain` | `OrchestratorController` | No | `String` | 3-step sequential prompt chain |
+| `GET /ai/mcp/wine_explore` | `ChatMcpController` | No | `Mono<String>` | Async MCP scaffold (commented wiring) |
 
 ## Chat
 
@@ -14,7 +30,7 @@ The application exposes REST endpoints under `/ai/*`. Each controller focuses on
 Simple chat with a short conversation memory.
 
 - **Query params**: `message` (default `Hello LLM`), `conversationId` (default `001`)
-- **Behavior**: uses `ChatClient` with a `MessageWindowChatMemory` advisor (keeps the last few messages) and a system prompt asking for succinct answers.
+- **Behavior**: uses `ChatClient` with a per-controller `MessageWindowChatMemory` (`maxMessages=5`) and passes `"provide succinct answers."` via `.prompt(...)`.
 - **Returns**: plain-text model response.
 
 ```bash
@@ -28,8 +44,8 @@ curl "http://localhost:8080/ai/chat?message=Hello&conversationId=demo"
 Chat endpoint that lets the model call a local tool to query the vector store.
 
 - **Query params**: `message` (default `What wine do you suggest me?`), `conversationId` (default `001`)
-- **Behavior**: registers a `WineTool` (`@Tool` named `WineQuery`) that performs a similarity search against the Chroma `VectorStore` (top results). The model can invoke the tool to ground its answer.
-- **Returns**: structured JSON mapped to a `WineDetails` record.
+- **Behavior**: instantiates a `WineTool` per request with `@Tool(name = "WineQuery")` that runs a Chroma `VectorStore` similarity search (`topK(3)`). The model invokes the tool to ground its answer.
+- **Returns**: structured JSON mapped to `record WineDetails(List<Map<String, String>> wines)` via `.entity(WineDetails.class)`.
 
 ```bash
 curl "http://localhost:8080/ai/wine_explore?message=Suggest%20a%20fruity%20red"
@@ -42,7 +58,7 @@ curl "http://localhost:8080/ai/wine_explore?message=Suggest%20a%20fruity%20red"
 RAG-style answering using a `QuestionAnswerAdvisor`.
 
 - **Query params**: `message` (default `What is wine?`), `conversationId` (default `001`)
-- **Behavior**: attaches a `QuestionAnswerAdvisor` backed by the configured `VectorStore` so relevant documents are retrieved and supplied to the model.
+- **Behavior**: attaches a `QuestionAnswerAdvisor` backed by the configured `VectorStore` per request so relevant documents are retrieved and supplied to the model. Uses `"Please use advisors for answering wine related queries."` via `.prompt(...)`.
 - **Returns**: plain-text model response.
 
 ```bash
@@ -54,8 +70,12 @@ curl "http://localhost:8080/ai/rag?message=What%20is%20a%20good%20summer%20wine?
 RAG with a custom prompt template and a safeguard advisor.
 
 - **Query params**: `message` (default `What day is today?`), `conversationId` (default `001`)
-- **Behavior**: uses a custom `QuestionAnswerAdvisor` prompt template and a `SafeGuardAdvisor` configured with a list of sensitive words. The advisor setup demonstrates how to steer context usage and block disallowed topics.
-- **Returns**: plain-text model response (or a blocked response when the safeguard triggers).
+- **Behavior**:
+  - Uses a `PromptTemplate` rendered with `StTemplateRenderer` using `<` and `>` delimiters for `<query>` and `<question_answer_context>`.
+  - Attaches `SafeGuardAdvisor` before `QuestionAnswerAdvisor` with sensitive words: `"confidential"`, `"secret"`, `"internal"`, `"proprietary"`, `"classified"`, and `"wine"`.
+  - Instructs the model to answer solely from provided context without meta-phrases like `"Based on the context..."`.
+  - A `.tools(new WineTool(this.vectorStore))` call is present but commented out.
+- **Returns**: plain-text model response (or the safeguard refusal message when triggered).
 
 ## Vector store queries
 
@@ -64,7 +84,7 @@ RAG with a custom prompt template and a safeguard advisor.
 Direct similarity search against Chroma.
 
 - **Query params**: `message` (default `tasty wine`)
-- **Behavior**: runs a vector similarity search (`topK` configured in code) and returns matching documents.
+- **Behavior**: runs a vector similarity search (`topK(3)`) and returns matching documents.
 - **Returns**: JSON list of matching `Document` objects.
 
 ```bash
@@ -76,7 +96,8 @@ curl "http://localhost:8080/ai/chroma?message=tasty%20wine"
 Similarity search with a metadata filter.
 
 - **Query params**: `search_query` (default `tasty wine`), `meta_query` (default `Grizzly Peak`)
-- **Behavior**: runs a similarity search and applies a filter expression on document metadata (`title == ...`).
+- **Behavior**: runs a similarity search (`topK(3)`) with `filterExpression("title == '" + meta_query + "'")`.
+- **Caveat**: `meta_query` is concatenated directly into the filter expression string without escaping.
 - **Returns**: JSON list of matching `Document` objects.
 
 ```bash
@@ -90,8 +111,8 @@ curl "http://localhost:8080/ai/chroma/meta?search_query=bold%20red&meta_query=Gr
 Generates embeddings for a sample input.
 
 - **Query params**: `message` (default `Tell me a joke`)
-- **Behavior**: calls the configured `EmbeddingModel` and returns the embedding response.
-- **Returns**: JSON map containing the embedding response.
+- **Behavior**: calls `embeddingModel.embedForResponse(List.of(message, message))` (note: passes the input twice) and prints each embedding class name and `float[]` reference to `System.out`.
+- **Returns**: JSON map `{ "embedding": <EmbeddingResponse> }`.
 
 ```bash
 curl "http://localhost:8080/ai/embedding?message=hello"
@@ -99,21 +120,24 @@ curl "http://localhost:8080/ai/embedding?message=hello"
 
 ## Guardrails and moderation
 
+Both moderation endpoints classify user input and model output with `OpenAiModerationModel` using `omni-moderation-latest` around a RAG-backed `ChatClient` call (`QuestionAnswerAdvisor` + 5-message memory).
+
 ### `GET /ai/guardrail`
 
-Chat with manual moderation checks around the model call.
+Chat with manual moderation checks returning plain text.
 
 - **Query params**: `message` (default `What is wine?`), `conversationId` (default `001`)
-- **Behavior**: classifies the user input with the OpenAI moderation model before calling the LLM, then classifies the model response. If either is flagged, it returns a safety message.
-- **Returns**: plain-text response or `Content violates safety policy`.
+- **Behavior**: calls moderation before and after the LLM call; returns `"Content violates safety policy"` with HTTP `200` if flagged.
+- **Caveat**: uses `.stream().map(ModerationResult::isFlagged).findAny().orElse(false)` (only inspects one element rather than checking whether any result is flagged) and does not catch exceptions from the moderation API.
+- **Returns**: plain-text response or `"Content violates safety policy"`.
 
 ### `GET /ai/moderation`
 
-Moderation with HTTP status codes.
+Moderation with explicit HTTP status codes and fail-closed error handling.
 
 - **Query params**: `message` (default `What is wine?`), `conversationId` (default `001`)
-- **Behavior**: similar to `/ai/guardrail`, but returns HTTP `403` when content violates policy and `200` on success. Errors during moderation are treated conservatively.
-- **Returns**: `200` with content, `403` for policy violations, or `500` for internal errors.
+- **Behavior**: uses `.stream().anyMatch(ModerationResult::isFlagged)` and wraps the moderation call in `try/catch`, returning `true` on exceptions (fail closed). Annotated with `@ApiResponses` for `200`, `403`, and `500`.
+- **Returns**: `200` with content, `403` with `"Content violates safety policy"` on policy violation or moderation error, or `500` on unhandled server errors.
 
 ```bash
 curl -i "http://localhost:8080/ai/moderation?message=What%20is%20wine?"
@@ -123,11 +147,18 @@ curl -i "http://localhost:8080/ai/moderation?message=What%20is%20wine?"
 
 ### `GET /ai/chain`
 
-Runs a simple multi-step prompt chain.
+Runs a 3-step sequential prompt chain.
 
 - **Query params**: `message` (default `What is wine?`), `conversationId` (default `001`)
-- **Behavior**: `OrchestratorController` builds a `ChatClient` with memory and a safeguard advisor, then passes the input through a `RecurrenceWorkflow` that applies a fixed sequence of prompts step by step.
-- **Returns**: plain-text final response from the last step.
+- **Behavior**: builds a `ChatClient` with `MessageWindowChatMemory` (`maxMessages=5`) and `SafeGuardAdvisor` (sensitive word: `"alcohol"`), then runs `RecurrenceWorkflow.chain(userInput)` through three prompts:
+  1. Extract wine details from advisors and format each item.
+  2. Find origin location details for those wines and append them.
+  3. Summarize all details together within 250 words.
+  Each step is printed to stdout with ANSI color escape codes.
+- **Caveats**:
+  - `conversationId` is accepted as a request parameter but not forwarded to `ChatMemory.CONVERSATION_ID`.
+  - `VectorStore` is injected in the constructor but unused; Step 1 mentions "advisors" even though no `QuestionAnswerAdvisor` is attached.
+- **Returns**: plain-text final response from Step 3.
 
 ```bash
 curl "http://localhost:8080/ai/chain?message=Tell%20me%20about%20Pinot%20Noir"
@@ -137,8 +168,12 @@ curl "http://localhost:8080/ai/chain?message=Tell%20me%20about%20Pinot%20Noir"
 
 ### `GET /ai/mcp/wine_explore`
 
-An endpoint prepared for an MCP tool-callback flow.
+An async endpoint prepared for an MCP tool-callback flow.
 
 - **Query params**: `message` (default `What wine do you suggest me?`), `conversationId` (default `001`)
-- **Behavior**: builds a prompt and calls the chat client asynchronously with a timeout. The MCP tool provider wiring is currently commented out in code, so this endpoint behaves as a scaffold rather than a full MCP-backed tool demo.
-- **Returns**: plain-text model response (or a timeout JSON error string).
+- **Behavior**: wraps a synchronous `ChatClient` call (with `SimpleLoggerAdvisor`) in `Mono.fromCallable(...).subscribeOn(Schedulers.boundedElastic())` with a 30-second timeout fallback returning `"{\"error\":\"timeout\"}"`.
+- **Caveats**:
+  - MCP `ToolCallbackProvider` field, constructor parameter, and `.toolCallbacks(...)` call are commented out.
+  - `conversationId` is not passed to `ChatMemory.CONVERSATION_ID`, and `VectorStore` is injected but unused.
+  - The system prompt contains a minor typo (`"Please use provide tolls for wine related queries"`).
+- **Returns**: plain-text model response (or `"{\"error\":\"timeout\"}"` on timeout).

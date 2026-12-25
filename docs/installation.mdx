@@ -9,10 +9,11 @@ This project is a standard Spring Boot application built with Gradle. It expects
 
 ## Prerequisites
 
-- **Java**: a JDK compatible with the Gradle toolchain configured in `build.gradle` (the project is set to Java 25).
-- **Gradle wrapper**: included in the repository (`gradlew` / `gradlew.bat`), so no separate Gradle install is required.
+- **Java**: JDK `27` (matching the Gradle toolchain configured in `build.gradle`).
+- **Gradle wrapper**: included in the repository (`gradlew` / `gradlew.bat`, Gradle `9.1.0`), so no separate Gradle install is required.
+- **Maven repositories**: `build.gradle` resolves dependencies from `mavenCentral()` and `https://repo.spring.io/snapshot` (for Spring AI `2.1.1`).
 - **OpenAI API key**: provided via the `OPENAI_API_KEY` environment variable.
-- **ChromaDB** (optional but needed for vector/RAG endpoints): running locally or reachable over HTTP. The default configuration points to `http://localhost:8000`.
+- **ChromaDB** (needed for vector/RAG endpoints): running locally or reachable over HTTP at `http://localhost:8000` with the `WineReviews` collection already created (`initialize-schema=false`).
 
 ## Build
 
@@ -22,7 +23,7 @@ From the repository root:
 ./gradlew build
 ```
 
-On Windows:
+On Windows PowerShell:
 
 ```powershell
 .\gradlew.bat build
@@ -31,12 +32,6 @@ On Windows:
 ## Run
 
 Start the application with the Gradle wrapper:
-
-```bash
-./gradlew bootRun
-```
-
-Make sure `OPENAI_API_KEY` is set in your environment before starting. For example:
 
 ```bash
 export OPENAI_API_KEY=your-key-here
@@ -50,17 +45,29 @@ $env:OPENAI_API_KEY="your-key-here"
 .\gradlew.bat bootRun
 ```
 
-The app starts as a Spring Boot web application (default port `8080` unless overridden).
+The app starts as a Spring Boot web application on default port `8080`.
+
+## Test
+
+Run the test suite with:
+
+```bash
+./gradlew test
+```
+
+`SpringAiDemoApplicationTests` runs `@SpringBootTest` (`contextLoads()`), which initializes the full application context and requires `OPENAI_API_KEY` (or a Spring property override) to resolve `${OPENAI_API_KEY}`.
 
 ## Verify
 
-Once running, you can check the health endpoint exposed by Actuator:
+Once running, check the Actuator endpoints exposed by `management.endpoints.web.exposure.include`:
 
 ```bash
 curl http://localhost:8080/actuator/health
 ```
 
-You can also explore the API via springdoc OpenAPI UI (when enabled by the dependency) at the standard Swagger UI path:
+Exposed Actuator paths: `/actuator/health`, `/actuator/info`, `/actuator/metrics`, and `/actuator/prometheus`.
+
+You can also explore the API via springdoc OpenAPI Swagger UI:
 
 ```text
 http://localhost:8080/swagger-ui.html
@@ -68,5 +75,5 @@ http://localhost:8080/swagger-ui.html
 
 ## Notes
 
-- Vector-store endpoints (`/ai/chroma`, `/ai/chroma/meta`, `/ai/rag`, `/ai/wine_explore`, `/ai/advisor`, guardrail/moderation flows that use advisors) require a configured Chroma collection.
-- The MCP-related endpoint in `ChatMcpController` is present as a demo scaffold; its MCP tool callback wiring is commented out in the source.
+- Vector-store endpoints (`/ai/chroma`, `/ai/chroma/meta`, `/ai/rag`, `/ai/wine_explore`, `/ai/advisor`, `/ai/guardrail`, `/ai/moderation`) query the configured Chroma collection.
+- The MCP endpoint (`/ai/mcp/wine_explore`) in `ChatMcpController` is a scaffold; its MCP `ToolCallbackProvider` wiring and `spring.ai.mcp.client.*` properties are commented out.

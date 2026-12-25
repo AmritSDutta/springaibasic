@@ -7,55 +7,43 @@ description: Key application properties and environment variables used by the Sp
 
 Application configuration lives in `src/main/resources/application.properties`. Most values are defaults suitable for local development; secrets and environment-specific values should be supplied via environment variables.
 
-## Core settings
+## Properties reference
 
-```properties
-spring.application.name=spring-ai-demo
+| Property | Configured value | Purpose |
+|----------|------------------|---------|
+| `spring.application.name` | `spring-ai-demo` | Spring Boot application name. |
+| `spring.ai.openai.api-key` | `${OPENAI_API_KEY}` | OpenAI API key resolved from environment. |
+| `spring.ai.openai.chat.options.model` | `gpt-6-luna` | Default OpenAI chat model. |
+| `spring.ai.openai.embedding.options.model` | `text-embedding-3-small` | Default OpenAI embedding model. |
+| `spring.ai.metrics.enabled` | `true` | Enables Spring AI metrics emission. |
+| `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus` | Actuator web endpoints exposed over HTTP. |
+| `logging.level.org.springframework.ai` | `TRACE` | Verbose logging for Spring AI internals. |
+| `logging.level.org.springframework.ai.chat.client.advisor` | `DEBUG` | Logs advisor execution details. |
+| `spring.ai.vectorstore.chroma.client.host` | `http://localhost` | ChromaDB base URL. |
+| `spring.ai.vectorstore.chroma.client.port` | `8000` | ChromaDB HTTP port. |
+| `spring.ai.vectorstore.chroma.initialize-schema` | `false` | Expects collection to exist externally. |
+| `spring.ai.vectorstore.chroma.collection-name` | `WineReviews` | Target Chroma collection name. |
+| `spring.ai.vectorstore.chroma.database-name` | `default_database` | Target Chroma database name. |
+| `spring.ai.vectorstore.chroma.tenant-name` | `default_tenant` | Target Chroma tenant name. |
 
-spring.ai.openai.api-key=${OPENAI_API_KEY}
-spring.ai.openai.chat.options.model=gpt-6-luna
-spring.ai.openai.embedding.options.model=text-embedding-3-small
-```
+Update the OpenAI model names to match models available to your account. If you change the embedding model, ensure the ChromaDB `WineReviews` collection uses compatible embeddings.
 
-- `spring.ai.openai.api-key` reads the API key from the `OPENAI_API_KEY` environment variable.
-- The chat and embedding model names are configured explicitly. Update them to match the models available to your account.
+## Values hardcoded in Java
 
-## Observability and logging
+Not every runtime option lives in `application.properties`:
 
-```properties
-spring.ai.metrics.enabled=true
-management.endpoints.web.exposure.include=health,info,metrics,prometheus
-
-logging.level.org.springframework.ai=TRACE
-logging.level.org.springframework.ai.chat.client.advisor=DEBUG
-```
-
-- Actuator exposes health, info, metrics, and Prometheus endpoints.
-- Spring AI logging is set to verbose levels to make prompt/advisor behavior easier to inspect during development.
-
-## Chroma vector store
-
-```properties
-spring.ai.vectorstore.chroma.client.host=http://localhost
-spring.ai.vectorstore.chroma.client.port=8000
-
-spring.ai.vectorstore.chroma.initialize-schema=false
-spring.ai.vectorstore.chroma.collection-name=WineReviews
-spring.ai.vectorstore.chroma.database-name=default_database
-spring.ai.vectorstore.chroma.tenant-name=default_tenant
-```
-
-These properties configure the Chroma client and the target collection:
-
-- `client.host` / `client.port` point to the ChromaDB service.
-- `initialize-schema` is disabled; the collection is expected to exist (or be managed externally).
-- `collection-name`, `database-name`, and `tenant-name` identify where vectors are stored and queried.
+- **Moderation model**: `omni-moderation-latest` is set directly via `OpenAiModerationOptions.builder().model("omni-moderation-latest")` in both `ChatWithGuardrailController` and `ChatWithModerationController`.
+- **Chat memory window**: `MessageWindowChatMemory.builder().maxMessages(5)` is configured separately inside each chat controller constructor.
+- **CoAP client URI**: `coap://localhost/example` is hardcoded in `CoapClientConfig.java`.
+- **Vector search `topK`**: `topK(3)` is hardcoded in `WineTool` (`ChatController`) and both methods of `ChromaDbController`.
 
 ## Commented MCP settings
 
 The properties file also contains commented-out MCP client settings:
 
 ```properties
+#logging.level.org.springframework.ai.mcp=DEBUG
+
 #spring.ai.mcp.client.enabled=true
 #spring.ai.mcp.client.initialized=false
 #spring.ai.mcp.client.type=SYNC
@@ -64,7 +52,7 @@ The properties file also contains commented-out MCP client settings:
 #spring.ai.mcp.client.tool-callbacks-enabled=true
 ```
 
-These are placeholders for an MCP-based tool integration. The corresponding controller (`ChatMcpController`) currently has its MCP tool provider wiring commented out, so enabling these properties alone is not sufficient without code changes.
+These are placeholders for an MCP streamable-HTTP integration against `http://localhost:8001`. The corresponding controller (`ChatMcpController`) has its `ToolCallbackProvider` field, constructor parameter, and `.toolCallbacks(...)` call commented out, so uncommenting these properties alone is not sufficient without matching code changes.
 
 ## Environment variables
 
